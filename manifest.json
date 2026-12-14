@@ -1,0 +1,10 @@
+{
+  "name": "আমার হিসাব - MyHisab",
+  "short_name": "MyHisab",
+  "description": "ব্যক্তিগত আয় ও ব্যয়ের হিসাব",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#2563eb",
+  "orientation": "portrait"
+}

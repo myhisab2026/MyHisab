@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>আমার হিসাব | MyHisab</title>
+
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#2563eb">
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 20px;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #1e293b;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+}
+
+header {
+    background: #2563eb;
+    color: white;
+    padding: 25px;
+    border-radius: 16px;
+    margin-bottom: 20px;
+}
+
+header h1 { margin: 0 0 8px; }
+header p { margin: 0; color: #dbeafe; }
+
+.language-button {
+    background: white;
+    color: #2563eb;
+    font-weight: bold;
+    margin-top: 16px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.card, .section {
+    background: white;
+    padding: 20px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px #0000000d;
+}
+
+.card p {
+    color: #64748b;
+    margin: 0 0 10px;
+}
+
+.card h2 {
+    margin: 0;
+    font-size: 22px;
+}
+
+.income { color: #16a34a; }
+.expense { color: #dc2626; }
+.balance { color: #2563eb; }
+
+label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: bold;
+}
+
+input, select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 16px;
+    margin-bottom: 15px;
+}
+
+button {
+    border: none;
+    border-radius: 8px;
+    padding: 11px 16px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.add-button {
+    width: 100%;
+    background: #2563eb;
+    color: white;
+    font-weight: bold;
+}
+
+.cancel-button {
+    width: 100%;
+    background: #64748b;
+    color: white;
+    margin-top: 8px;
+}
+
+.transaction {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.transaction-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.transaction-info small {
+    display: block;
+    color: #64748b;
+    margin-bottom: 5px;
+}
+
+.actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.edit-button {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.delete-button {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.empty {
+    text-align: center;
+    color: #94a3b8;
+    padding: 20px;
+}
+
+@media (max-width: 600px) {
+    body { padding: 12px; }
+    .cards { grid-template-columns: 1fr; }
+    .section { padding: 16px; }
+    .transaction { align-items: flex-start; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1 data-i18n="appName">আমার হিসাব</h1>
+    <p data-i18n="subtitle">আপনার ব্যক্তিগত আয় ও ব্যয়ের হিসাব</p>
+
+    <button class="language-button" id="languageButton" onclick="toggleLanguage()">
+        English
+    </button>
+</header>
+
+<div class="section">
+    <h3 data-i18n="monthTitle">মাসভিত্তিক হিসাব</h3>
+
+    <label data-i18n="selectMonth">মাস নির্বাচন করুন</label>
+    <input type="month" id="monthFilter">
+
+    <button class="add-button" onclick="showData()" data-i18n="showReport">
+        হিসাব দেখুন
+    </button>
+
+    <button class="cancel-button" onclick="clearMonthFilter()" data-i18n="allMonths">
+        সব মাসের হিসাব দেখুন
+    </button>
+</div>
+
+<div class="cards">
+    <div class="card">
+        <p data-i18n="totalIncome">মোট আয়</p>
+        <h2 class="income"><span id="totalIncome">0</span> ৳</h2>
+    </div>
+
+    <div class="card">
+        <p data-i18n="totalExpense">মোট ব্যয়</p>
+        <h2 class="expense"><span id="totalExpense">0</span> ৳</h2>
+    </div>
+
+    <div class="card">
+        <p data-i18n="balance">বর্তমান ব্যালেন্স</p>
+        <h2 class="balance"><span id="balance">0</span> ৳</h2>
+    </div>
+</div>
+
+<div class="section">
+    <h3 id="formTitle" data-i18n="newTransaction">নতুন হিসাব যোগ করুন</h3>
+
+    <label data-i18n="typeLabel">হিসাবের ধরন</label>
+    <select id="type">
+        <option value="আয়" data-i18n="incomeOption">আয়</option>
+        <option value="ব্যয়" data-i18n="expenseOption">ব্যয়</option>
+    </select>
+
+    <label data-i18n="categoryLabel">ক্যাটাগরি লিখুন</label>
+    <input type="text" id="category"
+        data-placeholder="categoryPlaceholder"
+        placeholder="যেমন: খাবার, বেতন, মোবাইল ইন্টারনেট">
+
+    <label data-i18n="amountLabel">টাকার পরিমাণ</label>
+    <input type="number" id="amount"
+        data-placeholder="amountPlaceholder"
+        placeholder="টাকার পরিমাণ লিখুন"
+        min="0" step="0.01">
+
+    <label data-i18n="descriptionLabel">বিবরণ</label>
+    <input type="text" id="description"
+        data-placeholder="descriptionPlaceholder"
+        placeholder="কীসের হিসাব?">
+
+    <label data-i18n="dateLabel">তারিখ</label>
+    <input type="date" id="date">
+
+    <button class="add-button" id="saveButton"
+        onclick="saveTransaction()" data-i18n="addButton">
+        + হিসাব যোগ করুন
+    </button>
+
+    <button class="cancel-button" id="cancelButton"
+        onclick="cancelEdit()" style="display:none"
+        data-i18n="cancelButton">
+        বাতিল করুন
+    </button>
+</div>
+
+<div class="section">
+    <h3 data-i18n="historyTitle">লেনদেনের তালিকা</h3>
+    <div id="transactionList"></div>
+</div>
+
+</div>
+
+<script>
+
+/* 1. LANGUAGE DATA */
+
+const translations = {
+    bn: {
+        appName: "আমার হিসাব",
+        subtitle: "আপনার ব্যক্তিগত আয় ও ব্যয়ের হিসাব",
+        monthTitle: "মাসভিত্তিক হিসাব",
+        selectMonth: "মাস নির্বাচন করুন",
+        showReport: "হিসাব দেখুন",
+        allMonths: "সব মাসের হিসাব দেখুন",
+        totalIncome: "মোট আয়",
+        totalExpense: "মোট ব্যয়",
+        balance: "বর্তমান ব্যালেন্স",
+        newTransaction: "নতুন হিসাব যোগ করুন",
+        editTitle: "হিসাব সংশোধন করুন",
+        typeLabel: "হিসাবের ধরন",
+        incomeOption: "আয়",
+        expenseOption: "ব্যয়",
+        categoryLabel: "ক্যাটাগরি লিখুন",
+        categoryPlaceholder: "যেমন: খাবার, বেতন, মোবাইল ইন্টারনেট",
+        amountLabel: "টাকার পরিমাণ",
+        amountPlaceholder: "টাকার পরিমাণ লিখুন",
+        descriptionLabel: "বিবরণ",
+        descriptionPlaceholder: "কীসের হিসাব?",
+        dateLabel: "তারিখ",
+        addButton: "+ হিসাব যোগ করুন",
+        updateButton: "পরিবর্তন সংরক্ষণ করুন",
+        cancelButton: "বাতিল করুন",
+        historyTitle: "লেনদেনের তালিকা",
+        editButton: "সম্পাদনা",
+        deleteButton: "মুছুন",
+        category: "ক্যাটাগরি",
+        other: "অন্যান্য",
+        empty: "এই সময়ে কোনো হিসাব পাওয়া যায়নি।",
+        confirmDelete: "আপনি কি এই হিসাবটি মুছতে চান?",
+        invalidAmount: "সঠিক টাকার পরিমাণ লিখুন",
+        enterCategory: "ক্যাটাগরি লিখুন",
+        enterDescription: "বিবরণ লিখুন",
+        enterDate: "তারিখ নির্বাচন করুন",
+        saved: "হিসাব সফলভাবে সংরক্ষণ হয়েছে",
+        languageButton: "English"
+    },
+
+    en: {
+        appName: "MyHisab",
+        subtitle: "Your personal income and expense tracker",
+        monthTitle: "Monthly Report",
+        selectMonth: "Select Month",
+        showReport: "Show Report",
+        allMonths: "Show All Months",
+        totalIncome: "Total Income",
+        totalExpense: "Total Expense",
+        balance: "Current Balance",
+        newTransaction: "Add New Transaction",
+        editTitle: "Edit Transaction",
+        typeLabel: "Transaction Type",
+        incomeOption: "Income",
+        expenseOption: "Expense",
+        categoryLabel: "Enter Category",
+        categoryPlaceholder: "Example: Food, Salary, Internet",
+        amountLabel: "Amount",
+        amountPlaceholder: "Enter Amount",
+        descriptionLabel: "Description",
+        descriptionPlaceholder: "What is this transaction for?",
+        dateLabel: "Date",
+        addButton: "+ Add Transaction",
+        updateButton: "Save Changes",
+        cancelButton: "Cancel",
+        historyTitle: "Transaction History",
+        editButton: "Edit",
+        deleteButton: "Delete",
+        category: "Category",
+        other: "Other",
+        empty: "No transactions found for this period.",
+        confirmDelete: "Do you want to delete this transaction?",
+        invalidAmount: "Please enter a valid amount",
+        enterCategory: "Please enter a category",
+        enterDescription: "Please enter a description",
+        enterDate: "Please select a date",
+        saved: "Transaction saved successfully",
+        languageButton: "বাংলা"
+    }
+};
+
+let currentLanguage = localStorage.getItem("myHisabLanguage") || "bn";
+
+function t(key) {
+    return translations[currentLanguage][key] || key;
+}
+
+function toggleLanguage() {
+    currentLanguage = currentLanguage === "bn" ? "en" : "bn";
+
+    localStorage.setItem("myHisabLanguage", currentLanguage);
+
+    applyLanguage();
+    showData();
+}
+
+function applyLanguage() {
+    document.documentElement.lang = currentLanguage;
+
+    document.querySelectorAll("[data-i18n]").forEach(function(element) {
+        const key = element.getAttribute("data-i18n");
+        element.textContent = t(key);
+    });
+
+    document.querySelectorAll("[data-placeholder]").forEach(function(element) {
+        const key = element.getAttribute("data-placeholder");
+        element.placeholder = t(key);
+    });
+
+    document.getElementById("languageButton").textContent =
+        t("languageButton");
+
+    document.getElementById("formTitle").textContent =
+        editingIndex === null ? t("newTransaction") : t("editTitle");
+
+    document.getElementById("saveButton").textContent =
+        editingIndex === null ? t("addButton") : t("updateButton");
+}
+
+
+/* 2. APPLICATION DATA */
+
+const STORAGE_KEY = "myHisabData";
+
+let transactions = JSON.parse(
+    localStorage.getItem(STORAGE_KEY)
+) || [];
+
+let editingIndex = null;
+
+
+/* 3. DATE FUNCTIONS */
+
+function getTodayDate() {
+    let today = new Date();
+
+    let year = today.getFullYear();
+    let month = String(today.getMonth() + 1).padStart(2, "0");
+    let day = String(today.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+
+/* 4. DATA STORAGE */
+
+function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+}
+
+
+/* 5. DISPLAY DASHBOARD */
+
+function showData() {
+    let totalIncome = 0;
+    let totalExpense = 0;
+
+    let list = document.getElementById("transactionList");
+    let selectedMonth = document.getElementById("monthFilter").value;
+
+    list.innerHTML = "";
+
+    transactions.forEach(function(item, index) {
+
+        if (!item.category) item.category = "অন্যান্য";
+        if (!item.date) item.date = getTodayDate();
+
+        if (
+            selectedMonth &&
+            item.date.substring(0, 7) !== selectedMonth
+        ) return;
+
+        if (item.type === "আয়") {
+            totalIncome += Number(item.amount);
+        } else {
+            totalExpense += Number(item.amount);
+        }
+
+        let row = document.createElement("div");
+        row.className = "transaction";
+
+        let info = document.createElement("div");
+        info.className = "transaction-info";
+
+        let date = document.createElement("small");
+        date.textContent = item.date;
+
+        let details = document.createElement("strong");
+
+        let translatedType =
+            item.type === "আয়"
+                ? t("incomeOption")
+                : t("expenseOption");
+
+        details.textContent =
+            translatedType + " - " +
+            item.amount + " ৳ - " +
+            item.description;
+
+        let category = document.createElement("small");
+        category.textContent =
+            t("category") + ": " +
+            (item.category === "অন্যান্য" ? t("other") : item.category);
+
+        info.appendChild(date);
+        info.appendChild(details);
+        info.appendChild(category);
+
+        let actions = document.createElement("div");
+        actions.className = "actions";
+
+        let editButton = document.createElement("button");
+        editButton.className = "edit-button";
+        editButton.textContent = t("editButton");
+        editButton.onclick = function() {
+            editTransaction(index);
+        };
+
+        let deleteButton = document.createElement("button");
+        deleteButton.className = "delete-button";
+        deleteButton.textContent = t("deleteButton");
+        deleteButton.onclick = function() {
+            deleteTransaction(index);
+        };
+
+        actions.appendChild(editButton);
+        actions.appendChild(deleteButton);
+
+        row.appendChild(info);
+        row.appendChild(actions);
+
+        list.appendChild(row);
+    });
+
+    if (list.innerHTML === "") {
+        let empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = t("empty");
+        list.appendChild(empty);
+    }
+
+    document.getElementById("totalIncome").textContent = totalIncome;
+    document.getElementById("totalExpense").textContent = totalExpense;
+    document.getElementById("balance").textContent =
+        totalIncome - totalExpense;
+
+    saveData();
+}
+
+
+/* 6. ADD OR UPDATE TRANSACTION */
+
+function saveTransaction() {
+    let type = document.getElementById("type").value;
+    let category = document.getElementById("category").value.trim();
+    let amount = Number(document.getElementById("amount").value);
+    let description = document.getElementById("description").value.trim();
+    let date = document.getElementById("date").value;
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+        alert(t("invalidAmount"));
+        return;
+    }
+
+    if (category === "") {
+        alert(t("enterCategory"));
+        return;
+    }
+
+    if (description === "") {
+        alert(t("enterDescription"));
+        return;
+    }
+
+    if (date === "") {
+        alert(t("enterDate"));
+        return;
+    }
+
+    let transaction = {
+        type: type,
+        category: category,
+        amount: amount,
+        description: description,
+        date: date
+    };
+
+    if (editingIndex === null) {
+        transactions.push(transaction);
+    } else {
+        transactions[editingIndex] = transaction;
+    }
+
+    saveData();
+    showData();
+    clearForm();
+
+    alert(t("saved"));
+}
+
+
+/* 7. EDIT TRANSACTION */
+
+function editTransaction(index) {
+    let item = transactions[index];
+
+    document.getElementById("type").value = item.type;
+    document.getElementById("category").value = item.category || "অন্যান্য";
+    document.getElementById("amount").value = item.amount;
+    document.getElementById("description").value = item.description;
+    document.getElementById("date").value = item.date;
+
+    editingIndex = index;
+
+    applyLanguage();
+
+    document.getElementById("cancelButton").style.display = "block";
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+
+
+/* 8. CLEAR FORM */
+
+function clearForm() {
+    editingIndex = null;
+
+    document.getElementById("type").value = "আয়";
+    document.getElementById("category").value = "";
+    document.getElementById("amount").value = "";
+    document.getElementById("description").value = "";
+    document.getElementById("date").value = getTodayDate();
+
+    applyLanguage();
+
+    document.getElementById("cancelButton").style.display = "none";
+}
+
+function cancelEdit() {
+    clearForm();
+}
+
+
+/* 9. DELETE TRANSACTION */
+
+function deleteTransaction(index) {
+    if (confirm(t("confirmDelete"))) {
+        transactions.splice(index, 1);
+
+        if (editingIndex === index) {
+            clearForm();
+        } else if (editingIndex !== null && index < editingIndex) {
+            editingIndex--;
+        }
+
+        saveData();
+        showData();
+    }
+}
+
+
+/* 10. MONTH FILTER */
+
+function clearMonthFilter() {
+    document.getElementById("monthFilter").value = "";
+    showData();
+}
+
+
+/* 11. APPLICATION START */
+
+document.getElementById("date").value = getTodayDate();
+
+document.getElementById("monthFilter").value =
+    getTodayDate().substring(0, 7);
+
+applyLanguage();
+showData();
+
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function() {
+        navigator.serviceWorker.register("./service-worker.js")
+            .then(function() {
+                console.log("MyHisab Offline Ready");
+            })
+            .catch(function(error) {
+                console.log("Offline Error:", error);
+            });
+    });
+}
+</script>
+
+</body>
+</html>
